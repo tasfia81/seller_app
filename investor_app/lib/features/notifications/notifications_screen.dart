@@ -1,4 +1,3 @@
-import '../../core/widgets/api_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_text.dart';
+import '../../core/widgets/api_status.dart';
 import '../../core/widgets/ui.dart';
 import '../../data/investor_repository.dart';
 import '../../data/models.dart';
@@ -38,9 +38,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final itemsState = ref.watch(noticesProvider);
-    if (!itemsState.hasValue) return ApiStatus(itemsState, onRetry: () => ref.invalidate(noticesProvider));
-    final items = itemsState.valueOrNull!;
-    final unread = items.where((notice) => !notice.read).length;
+    final items = itemsState.valueOrNull ?? const <InvestorNotice>[];
+    final hasUnread = items.any((notice) => !notice.read);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -62,19 +61,36 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     SizedBox(width: 12.w),
                     Expanded(child: Text('নোটিফিকেশন', style: AppText.title)),
                     TextButton(
-                      onPressed: unread == 0 || _saving ? null : _markRead,
+                      onPressed: !hasUnread || _saving ? null : _markRead,
                       child: const Text('সব পড়া হয়েছে'),
                     ),
                   ],
                 ),
               ),
               Expanded(
-                child: ListView.separated(
-                  padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h + MediaQuery.paddingOf(context).bottom),
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                  itemBuilder: (_, i) => _NoticeCard(notice: items[i], unread: i < unread),
-                ),
+                child: itemsState.hasValue
+                    ? InvestorRefresh(
+                        onRefresh: () async {
+                          ref.invalidate(noticesProvider);
+                          await ref.read(noticesProvider.future);
+                          if (mounted) ref.invalidate(summaryProvider);
+                        },
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: ClampingScrollPhysics(),
+                          ),
+                          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h + MediaQuery.paddingOf(context).bottom),
+                          itemCount: items.isEmpty ? 1 : items.length,
+                          separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                          itemBuilder: (_, i) => items.isEmpty
+                              ? const Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: Text('এখনো কোনো নোটিফিকেশন নেই।', textAlign: TextAlign.center),
+                                )
+                              : _NoticeCard(notice: items[i]),
+                        ),
+                      )
+                    : ApiStatus(itemsState, onRetry: () => ref.invalidate(noticesProvider)),
               ),
             ],
           ),
@@ -85,10 +101,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 }
 
 class _NoticeCard extends StatelessWidget {
-  const _NoticeCard({required this.notice, required this.unread});
+  const _NoticeCard({required this.notice});
 
   final InvestorNotice notice;
-  final bool unread;
 
   static IconData _icon(NoticeIcon i) => switch (i) {
         NoticeIcon.money => Icons.attach_money_rounded,
@@ -125,7 +140,7 @@ class _NoticeCard extends StatelessWidget {
                     Expanded(child: Text(notice.title, style: AppText.bodyStrong)),
                     SizedBox(width: 8.w),
                     Text(notice.time, style: AppText.small),
-                    if (unread) ...[
+                    if (!notice.read) ...[
                       SizedBox(width: 6.w),
                       Padding(
                         padding: EdgeInsets.only(top: 6.h),

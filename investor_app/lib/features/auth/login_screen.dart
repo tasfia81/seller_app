@@ -116,6 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 SizedBox(height: 14.h),
                 LabeledField(
                   label: 'পাসওয়ার্ড',
+                  hint: 'আপনার পাসওয়ার্ড লিখুন',
                   controller: _password,
                   obscure: !_show,
                   textInputAction: TextInputAction.done,

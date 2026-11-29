@@ -26,74 +26,94 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final monthsState = ref.watch(monthsProvider);
     if (!monthsState.hasValue) return ApiStatus(monthsState, onRetry: () => ref.invalidate(monthsProvider));
     final months = monthsState.valueOrNull!;
-    if (months.isEmpty) return const Center(child: Text('এখনো কোনো মাসিক রিপোর্ট নেই।'));
+    if (months.isEmpty) {
+      return InvestorRefresh(
+        onRefresh: () async {
+          ref.invalidate(monthsProvider);
+          await ref.read(monthsProvider.future);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 24.h, 20.w, 24.h),
+          children: const [Text('এখনো কোনো মাসিক রিপোর্ট নেই।', textAlign: TextAlign.center)],
+        ),
+      );
+    }
     final latestClosed = months.lastIndexWhere((m) => m.closed);
     final index = _index ?? (latestClosed < 0 ? months.length - 1 : latestClosed);
     final m = months[index.clamp(0, months.length - 1)];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: 24.h),
-        children: [
-          GradientHeader(
-            padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 16.h, 20.w, 22.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('মাসিক রিপোর্ট', style: AppText.title.copyWith(color: Colors.white)),
-                SizedBox(height: 14.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('${m.name} — আপনার লাভ',
-                          style: AppText.caption.copyWith(color: AppColors.onPrimaryMuted, fontSize: 14.sp)),
-                    ),
-                    Pill(m.closed ? 'দেওয়া হয়েছে' : 'চলমান',
-                        background: AppColors.onPrimaryGlass, color: Colors.white),
-                  ],
-                ),
-                Text(tk(m.share), style: AppText.amount(34, color: Colors.white)),
-                SizedBox(height: 2.h),
-                Text(m.paidNote, style: AppText.small.copyWith(color: AppColors.onPrimaryMuted)),
-              ],
+      child: InvestorRefresh(
+        onRefresh: () async {
+          await Future.wait([
+          ref.refresh(monthsProvider.future),
+          ]);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
+          children: [
+            GradientHeader(
+              padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 16.h, 20.w, 22.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('মাসিক রিপোর্ট', style: AppText.title.copyWith(color: Colors.white)),
+                  SizedBox(height: 14.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('${m.name} — আপনার লাভ',
+                            style: AppText.caption.copyWith(color: AppColors.onPrimaryMuted, fontSize: 14.sp)),
+                      ),
+                      Pill(m.closed ? 'দেওয়া হয়েছে' : 'চলমান',
+                          background: AppColors.onPrimaryGlass, color: Colors.white),
+                    ],
+                  ),
+                  Text(tk(m.share), style: AppText.amount(34, color: Colors.white)),
+                  SizedBox(height: 2.h),
+                  Text(m.paidNote, style: AppText.small.copyWith(color: AppColors.onPrimaryMuted)),
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-            child: SegmentedTabs(
-              labels: [for (final x in months) x.shortLabel],
-              index: index,
-              onChanged: (i) => setState(() => _index = i),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
+              child: SegmentedTabs(
+                labels: [for (final x in months) x.shortLabel],
+                index: index,
+                onChanged: (i) => setState(() => _index = i),
+              ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-            child: Row(
-              children: [
-                Expanded(child: _Tile('বিক্রি হয়েছে', '${bn(m.pieces)} পিস')),
-                SizedBox(width: 10.w),
-                Expanded(child: _Tile('মূলধনে পরিবর্তন', tkSigned(m.capitalChange))),
-              ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+              child: Row(
+                children: [
+                  Expanded(child: _Tile('বিক্রি হয়েছে', '${bn(m.pieces)} পিস')),
+                  SizedBox(width: 10.w),
+                  Expanded(child: _Tile('মূলধনে পরিবর্তন', tkSigned(m.capitalChange))),
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-            child: _Breakdown(m: m),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text:
-                  '${m.name}\nবিক্রি: ${tk(m.revenue)}\nনিট লাভ: ${tk(m.net)}\nআপনার ভাগ: ${tk(m.share)}'));
-                if (context.mounted) showDemoNotice(context, 'রিপোর্টের সারাংশ কপি হয়েছে।');
-              },
-              icon: const Icon(Icons.download_rounded),
-              label: Text('${m.name}-এর রিপোর্ট কপি'),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+              child: _Breakdown(m: m),
             ),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text:
+                    '${m.name}\nবিক্রি: ${tk(m.revenue)}\nনিট লাভ: ${tk(m.net)}\nআপনার ভাগ: ${tk(m.share)}'));
+                  if (context.mounted) showDemoNotice(context, 'রিপোর্টের সারাংশ কপি হয়েছে।');
+                },
+                icon: const Icon(Icons.download_rounded),
+                label: Text('${m.name}-এর রিপোর্ট কপি'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
