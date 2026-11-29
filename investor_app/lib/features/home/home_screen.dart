@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import '../../core/widgets/api_status.dart';
@@ -17,11 +18,35 @@ import '../../core/widgets/ui.dart';
 import '../../data/investor_repository.dart';
 import '../../data/models.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final Timer _summaryTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _summaryTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          ModalRoute.of(context)?.isCurrent != true) return;
+      final summary = ref.read(summaryProvider);
+      if (summary.hasValue && !summary.isLoading) ref.invalidate(summaryProvider);
+    });
+  }
+
+  @override
+  void dispose() {
+    _summaryTimer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sState = ref.watch(summaryProvider);
     final holdingsState = ref.watch(holdingsProvider);
     final sellersState = ref.watch(sellersProvider);
@@ -46,55 +71,65 @@ class HomeScreen extends ConsumerWidget {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Header(
-                  summary: s,
-                  inHand: sellers.fold(0, (sum, seller) => sum + seller.inHand),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 0),
-                  child: _ProfitTiles(summary: s),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 18.h, 8.w, 0),
-                  child: SectionHeader('ব্যবসার খবর',
-                      action: 'রিপোর্ট',
-                      onAction: () => context.go(AppRoutes.report)),
-                ),
-                if (fastest != null)
-                  _InsightRow(
-                    icon: Icons.checkroom_outlined,
-                    label: 'সবচেয়ে দ্রুত বিক্রি',
-                    value:
-                        '${fastest.shortName} · ${pct(fastest.soldRatio * 100, decimals: 0)}',
-                    trend: const [24, 20, 22, 14, 16, 9, 11, 4],
-                    onTap: () => context.push(AppRoutes.productOf(fastest.id)),
+      child: InvestorRefresh(
+        onRefresh: () async {
+          await Future.wait([
+          ref.refresh(summaryProvider.future),
+          ref.refresh(holdingsProvider.future),
+          ref.refresh(sellersProvider.future),
+          ]);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Header(
+                    summary: s,
+                    inHand: sellers.fold(0, (sum, seller) => sum + seller.inHand),
                   ),
-                if (topSeller != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 0),
+                    child: _ProfitTiles(summary: s),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 18.h, 8.w, 0),
+                    child: SectionHeader('ব্যবসার খবর',
+                        action: 'রিপোর্ট',
+                        onAction: () => context.go(AppRoutes.report)),
+                  ),
+                  if (fastest != null)
+                    _InsightRow(
+                      icon: Icons.checkroom_outlined,
+                      label: 'সবচেয়ে দ্রুত বিক্রি',
+                      value:
+                          '${fastest.shortName} · ${pct(fastest.soldRatio * 100, decimals: 0)}',
+                      trend: const [24, 20, 22, 14, 16, 9, 11, 4],
+                      onTap: () => context.push(AppRoutes.productOf(fastest.id)),
+                    ),
+                  if (topSeller != null)
+                    _InsightRow(
+                      icon: Icons.person_outline_rounded,
+                      label: 'আজকের সেরা সেলার',
+                      value: '${topSeller.name} · ${bn(topSeller.soldToday)} পিস',
+                      trend: const [22, 25, 18, 20, 12, 15, 8, 10],
+                      onTap: () => context.push(AppRoutes.sellers),
+                    ),
                   _InsightRow(
-                    icon: Icons.person_outline_rounded,
-                    label: 'আজকের সেরা সেলার',
-                    value: '${topSeller.name} · ${bn(topSeller.soldToday)} পিস',
-                    trend: const [22, 25, 18, 20, 12, 15, 8, 10],
+                    icon: Icons.show_chart_rounded,
+                    label: 'আজ বিক্রি (আপনার স্টক)',
+                    value: '${bn(s.todayPieces)} পিস · ${tk(s.todayAmount)}',
+                    trend: const [26, 24, 25, 19, 21, 14, 9, 6],
                     onTap: () => context.push(AppRoutes.sellers),
                   ),
-                _InsightRow(
-                  icon: Icons.show_chart_rounded,
-                  label: 'আজ বিক্রি (আপনার স্টক)',
-                  value: '${bn(s.todayPieces)} পিস · ${tk(s.todayAmount)}',
-                  trend: const [26, 24, 25, 19, 21, 14, 9, 6],
-                  onTap: () => context.push(AppRoutes.sellers),
-                ),
-                SizedBox(height: 24.h),
-              ],
+                  SizedBox(height: 24.h + MediaQuery.paddingOf(context).bottom),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -224,14 +259,6 @@ class _QuickActions extends StatelessWidget {
                 text: 'সেলারের হাতে স্টক',
                 pill: Pill(bn(inHand)),
                 onTap: () => context.push(AppRoutes.sellers),
-              ),
-              SizedBox(height: 8.h),
-              _QuickRow(
-                icon: Icons.chat_bubble_outline_rounded,
-                text: 'নতুন আপডেট',
-                pill: Pill(bn(summary.unreadUpdates),
-                    background: AppColors.dangerSoft, color: AppColors.danger),
-                onTap: () => context.push(AppRoutes.notifications),
               ),
             ],
           ),

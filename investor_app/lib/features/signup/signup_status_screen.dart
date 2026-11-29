@@ -1,3 +1,4 @@
+import '../../core/widgets/api_status.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -35,11 +36,11 @@ class SignupStatusScreen extends ConsumerWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
-          child: RefreshIndicator(
+          child: InvestorRefresh(
             onRefresh: () => ref.refresh(myApplicationProvider.future),
             child: app.when(
               skipLoadingOnRefresh: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: InvestorLoader()),
               error: (e, _) => _ErrorView(
                 message: e is ApiException ? e.message : 'অবস্থা দেখা যায়নি। আবার চেষ্টা করুন।',
                 onRetry: () => ref.invalidate(myApplicationProvider),

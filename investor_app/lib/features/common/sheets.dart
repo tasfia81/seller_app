@@ -1,3 +1,4 @@
+import '../../core/widgets/api_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +31,7 @@ Future<void> showAgreementSheet(BuildContext context) => showInfoSheet(
         Consumer(builder: (_, ref, __) {
           final profile = ref.watch(investorProfileProvider);
           return profile.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: InvestorLoader()),
             error: (_, __) => TextButton(onPressed: () => ref.invalidate(investorProfileProvider),
               child: const Text('আবার চেষ্টা করুন')),
             data: (row) {

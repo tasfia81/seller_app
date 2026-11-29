@@ -48,65 +48,74 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
-          children: [
-            GradientHeader(
-              child: Row(
-                children: [
-                  CircleIconButton(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'পেছনে যান',
-                    light: false,
-                    size: 44,
-                    onTap: () => context.pop(),
-                  ),
-                  SizedBox(width: 12.w),
-                  Text('টাকা তুলুন', style: AppText.title.copyWith(color: Colors.white)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-              child: SegmentedTabs(
-                labels: const ['লাভ', 'মূলধন ফেরত'],
-                index: _mode,
-                onChanged: (i) => setState(() => _mode = i),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: _mode == 0
-                    ? _profit(s.profitThisMonth, s.nextPayoutLabel, s.preference)
-                    : _capital(s.activeCapital, s.uninvested, s.inStock ?? 0, s.noticeDays),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: InvestorRefresh(
+          onRefresh: () async {
+            await Future.wait([
+            ref.refresh(summaryProvider.future),
+            ref.refresh(withdrawalsProvider.future),
+            ]);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
+            children: [
+              GradientHeader(
+                child: Row(
                   children: [
-                    Text('আগের অনুরোধ', style: AppText.cardTitle),
-                    SizedBox(height: 8.h),
-                    history.when(
-                      loading: () => const CircularProgressIndicator(),
-                      error: (_, __) => TextButton(onPressed: () => ref.invalidate(withdrawalsProvider), child: const Text('আবার চেষ্টা করুন')),
-                      data: (items) => items.isEmpty ? const Text('এখনো কোনো অনুরোধ নেই।') : Column(
-                        children: [
-                          for (final row in items)
-                            KeyValueRow(tk((row['amount'] as num).round()), row['status_label'] as String),
-                        ],
-                      ),
+                    CircleIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'পেছনে যান',
+                      light: false,
+                      size: 44,
+                      onTap: () => context.pop(),
                     ),
+                    SizedBox(width: 12.w),
+                    Text('টাকা তুলুন', style: AppText.title.copyWith(color: Colors.white)),
                   ],
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
+                child: SegmentedTabs(
+                  labels: const ['লাভ', 'মূলধন ফেরত'],
+                  index: _mode,
+                  onChanged: (i) => setState(() => _mode = i),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: _mode == 0
+                      ? _profit(s.profitThisMonth, s.nextPayoutLabel, s.preference)
+                      : _capital(s.activeCapital, s.uninvested, s.inStock ?? 0, s.noticeDays),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('আগের অনুরোধ', style: AppText.cardTitle),
+                      SizedBox(height: 8.h),
+                      history.when(
+                        loading: () => const Center(child: InvestorLoader()),
+                        error: (_, __) => TextButton(onPressed: () => ref.invalidate(withdrawalsProvider), child: const Text('আবার চেষ্টা করুন')),
+                        data: (items) => items.isEmpty ? const Text('এখনো কোনো অনুরোধ নেই।') : Column(
+                          children: [
+                            for (final row in items)
+                              KeyValueRow(tk((row['amount'] as num).round()), row['status_label'] as String),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

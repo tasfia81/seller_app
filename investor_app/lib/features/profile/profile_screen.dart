@@ -28,77 +28,85 @@ class ProfileScreen extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: ListView(
-          padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
-          children: [
-            GradientHeader(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleIconButton(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'পেছনে যান',
-                    light: false,
-                    size: 44,
-                    onTap: () => context.pop(),
-                  ),
-                  SizedBox(height: 16.h),
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 30.r,
-                        backgroundColor: Colors.white,
-                        child: Text(name.length < 2 ? name : name.substring(0, 2),
-                            style: AppText.section.copyWith(color: AppColors.primaryDark)),
-                      ),
-                      SizedBox(width: 14.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(name, style: AppText.title.copyWith(color: Colors.white)),
-                            Row(
-                              children: [
-                                Icon(Icons.verified_rounded, size: 16.r, color: AppColors.onPrimaryMuted),
-                                SizedBox(width: 4.w),
-                                Text('যাচাইকৃত বিনিয়োগকারী',
-                                    style: AppText.caption.copyWith(color: AppColors.onPrimaryMuted)),
-                              ],
-                            ),
-                          ],
+        body: InvestorRefresh(
+          onRefresh: () async {
+            await Future.wait([
+            ref.refresh(investorProfileProvider.future),
+            ]);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
+            children: [
+              GradientHeader(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'পেছনে যান',
+                      light: false,
+                      size: 44,
+                      onTap: () => context.pop(),
+                    ),
+                    SizedBox(height: 16.h),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 30.r,
+                          backgroundColor: Colors.white,
+                          child: Text(name.length < 2 ? name : name.substring(0, 2),
+                              style: AppText.section.copyWith(color: AppColors.primaryDark)),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        SizedBox(width: 14.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(name, style: AppText.title.copyWith(color: Colors.white)),
+                              Row(
+                                children: [
+                                  Icon(Icons.verified_rounded, size: 16.r, color: AppColors.onPrimaryMuted),
+                                  SizedBox(width: 4.w),
+                                  Text('যাচাইকৃত বিনিয়োগকারী',
+                                      style: AppText.caption.copyWith(color: AppColors.onPrimaryMuted)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            _Section(title: 'ব্যক্তিগত তথ্য', rows: [
-              ('মোবাইল', BnFormat.digits('${profile['mobile']}')),
-              ('NID', BnFormat.digits('${profile['nid_masked']}')),
-              ('ঠিকানা', [address['detail'], address['upazila'], address['district']].whereType<String>().join(', ')),
-            ]),
-            _Section(title: 'লাভ পাওয়ার মাধ্যম', rows: [
-              ('নিবন্ধিত মাধ্যম', [payout['method_label'], payout['account_masked']].whereType<String>().join(' ')),
-            ]),
-            _Section(title: 'নমিনি', rows: [
-              ('নাম', '${nominee['name'] ?? '—'}'),
-              ('সম্পর্ক', '${nominee['relation'] ?? '—'}'),
-              ('মোবাইল', BnFormat.digits('${nominee['mobile'] ?? '—'}')),
-            ]),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-              child: OutlinedButton(
-                onPressed: () => context.push(AppRoutes.supportNew('account', 'অ্যাকাউন্ট ও যাচাই')),
-                child: const Text('তথ্য বদলাতে অনুরোধ করুন'),
+              _Section(title: 'ব্যক্তিগত তথ্য', rows: [
+                ('মোবাইল', BnFormat.digits('${profile['mobile']}')),
+                ('NID', BnFormat.digits('${profile['nid_masked']}')),
+                ('ঠিকানা', [address['detail'], address['upazila'], address['district']].whereType<String>().join(', ')),
+              ]),
+              _Section(title: 'লাভ পাওয়ার মাধ্যম', rows: [
+                ('নিবন্ধিত মাধ্যম', [payout['method_label'], payout['account_masked']].whereType<String>().join(' ')),
+              ]),
+              _Section(title: 'নমিনি', rows: [
+                ('নাম', '${nominee['name'] ?? '—'}'),
+                ('সম্পর্ক', '${nominee['relation'] ?? '—'}'),
+                ('মোবাইল', BnFormat.digits('${nominee['mobile'] ?? '—'}')),
+              ]),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
+                child: OutlinedButton(
+                  onPressed: () => context.push(AppRoutes.supportNew('account', 'অ্যাকাউন্ট ও যাচাই')),
+                  child: const Text('তথ্য বদলাতে অনুরোধ করুন'),
+                ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 0),
-              child: Text('তথ্য পরিবর্তনের জন্য অফিস সাপোর্টে যোগাযোগ করুন।',
-                  textAlign: TextAlign.center, style: AppText.small),
-            ),
-          ],
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 0),
+                child: Text('তথ্য পরিবর্তনের জন্য অফিস সাপোর্টে যোগাযোগ করুন।',
+                    textAlign: TextAlign.center, style: AppText.small),
+              ),
+            ],
+          ),
         ),
       ),
     );
