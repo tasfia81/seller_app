@@ -1,3 +1,4 @@
+import '../../core/widgets/api_status.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -146,7 +147,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
               _Header(onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.support)),
               Expanded(
                 child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Center(child: InvestorLoader())
                     : _error != null && t == null
                         ? _ErrorState(message: _error!, onRetry: () {
                             setState(() => _loading = true);

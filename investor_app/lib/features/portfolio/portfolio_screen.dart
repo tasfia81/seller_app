@@ -28,62 +28,71 @@ class PortfolioScreen extends ConsumerWidget {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: GradientHeader(
-              padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 16.h, 20.w, 24.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('আপনার টাকা কোথায় খাটছে', style: AppText.title.copyWith(color: Colors.white)),
-                  SizedBox(height: 4.h),
-                  Text('সক্রিয় মূলধন ${tk(active)} · ${bn(holdings.length)}টি প্রোডাক্টে',
-                      style: AppText.caption.copyWith(color: AppColors.onPrimaryMuted, fontSize: 14.sp)),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-            sliver: SliverToBoxAdapter(child: _Allocation(holdings: holdings, active: active, idle: s.uninvested)),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-            sliver: SliverList.separated(
-              itemCount: holdings.length,
-              separatorBuilder: (_, __) => SizedBox(height: 10.h),
-              itemBuilder: (_, i) => _HoldingCard(holding: holdings[i]),
-            ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 24.h),
-            sliver: SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.all(16.r),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(color: AppColors.borderStrong),
-                ),
-                child: Row(
+      child: InvestorRefresh(
+        onRefresh: () async {
+          await Future.wait([
+          ref.refresh(summaryProvider.future),
+          ref.refresh(holdingsProvider.future),
+          ]);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: GradientHeader(
+                padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 16.h, 20.w, 24.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('এখনো খাটেনি', style: AppText.bodyStrong),
-                          Text('পরের কেনাকাটায় যাবে', style: AppText.caption),
-                        ],
-                      ),
-                    ),
-                    Text(tk(s.uninvested), style: AppText.amount(16)),
+                    Text('আপনার টাকা কোথায় খাটছে', style: AppText.title.copyWith(color: Colors.white)),
+                    SizedBox(height: 4.h),
+                    Text('সক্রিয় মূলধন ${tk(active)} · ${bn(holdings.length)}টি প্রোডাক্টে',
+                        style: AppText.caption.copyWith(color: AppColors.onPrimaryMuted, fontSize: 14.sp)),
                   ],
                 ),
               ),
             ),
-          ),
-        ],
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
+              sliver: SliverToBoxAdapter(child: _Allocation(holdings: holdings, active: active, idle: s.uninvested)),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+              sliver: SliverList.separated(
+                itemCount: holdings.length,
+                separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                itemBuilder: (_, i) => _HoldingCard(holding: holdings[i]),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 24.h + MediaQuery.paddingOf(context).bottom),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.all(16.r),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: AppColors.borderStrong),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('এখনো খাটেনি', style: AppText.bodyStrong),
+                            Text('পরের কেনাকাটায় যাবে', style: AppText.caption),
+                          ],
+                        ),
+                      ),
+                      Text(tk(s.uninvested), style: AppText.amount(16)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -208,6 +217,14 @@ class _HoldingCard extends StatelessWidget {
               ),
               Text('লাভ ${tk(h.investorShare)}',
                   style: AppText.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text('পণ্যের বিস্তারিত', style: AppText.label.copyWith(color: AppColors.primary)),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 18),
             ],
           ),
         ],

@@ -16,6 +16,8 @@ from .storage import get_store
 from .storage.seed import bootstrap, seed
 
 
+import utils.transport
+import utils.session
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     store = get_store()
