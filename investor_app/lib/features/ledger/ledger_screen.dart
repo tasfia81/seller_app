@@ -37,70 +37,79 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: GradientHeader(
-              padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 16.h, 16.w, 22.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text('লেনদেনের খাতা', style: AppText.title.copyWith(color: Colors.white))),
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primaryDark,
-                          minimumSize: const Size(0, 44),
-                          padding: EdgeInsets.symmetric(horizontal: 14.w),
+      child: InvestorRefresh(
+        onRefresh: () async {
+          await Future.wait([
+          ref.refresh(summaryProvider.future),
+          ref.refresh(ledgerProvider.future),
+          ]);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: GradientHeader(
+                padding: EdgeInsets.fromLTRB(20.w, MediaQuery.paddingOf(context).top + 16.h, 16.w, 22.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('লেনদেনের খাতা', style: AppText.title.copyWith(color: Colors.white))),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.primaryDark,
+                            minimumSize: const Size(0, 44),
+                            padding: EdgeInsets.symmetric(horizontal: 14.w),
+                          ),
+                          onPressed: () => showInvestSheet(context),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('নতুন বিনিয়োগ'),
                         ),
-                        onPressed: () => showInvestSheet(context),
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('নতুন বিনিয়োগ'),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
-                  Row(
-                    children: [
-                      _HeadStat('দিয়েছেন', tk(s.totalInvested)),
-                      _HeadStat('লাভ পেয়েছেন', tk(s.profitPaid)),
-                      _HeadStat('ফেরত নিয়েছেন', tk(s.withdrawn)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
-            sliver: SliverToBoxAdapter(
-              child: FilterPills(labels: _labels, index: _filter, onChanged: (i) => setState(() => _filter = i)),
-            ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            sliver: DecoratedSliver(
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20.r)),
-              sliver: SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
-                sliver: SliverList.separated(
-                  itemCount: rows.length,
-                  separatorBuilder: (_, __) => const Divider(),
-                  itemBuilder: (_, i) => _LedgerRow(entry: rows[i]),
+                      ],
+                    ),
+                    SizedBox(height: 16.h),
+                    Row(
+                      children: [
+                        _HeadStat('দিয়েছেন', tk(s.totalInvested)),
+                        _HeadStat('লাভ পেয়েছেন', tk(s.profitPaid)),
+                        _HeadStat('ফেরত নিয়েছেন', tk(s.withdrawn)),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
-            sliver: SliverToBoxAdapter(
-              child: Text('প্রতিটি লেনদেনের রসিদ নম্বর আছে — ট্যাপ করে বিস্তারিত দেখুন',
-                  textAlign: TextAlign.center, style: AppText.small),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
+              sliver: SliverToBoxAdapter(
+                child: FilterPills(labels: _labels, index: _filter, onChanged: (i) => setState(() => _filter = i)),
+              ),
             ),
-          ),
-        ],
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              sliver: DecoratedSliver(
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20.r)),
+                sliver: SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+                  sliver: SliverList.separated(
+                    itemCount: rows.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (_, i) => _LedgerRow(entry: rows[i]),
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h + MediaQuery.paddingOf(context).bottom),
+              sliver: SliverToBoxAdapter(
+                child: Text('প্রতিটি লেনদেনের রসিদ নম্বর আছে — ট্যাপ করে বিস্তারিত দেখুন',
+                    textAlign: TextAlign.center, style: AppText.small),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

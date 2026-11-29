@@ -1,3 +1,4 @@
+import '../../core/widgets/api_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,7 +89,7 @@ class SupportHomeScreen extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: RefreshIndicator(
+              child: InvestorRefresh(
                 onRefresh: refresh,
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -134,7 +135,7 @@ class SupportHomeScreen extends ConsumerWidget {
                             skipLoadingOnReload: true,
                             loading: () => const Padding(
                               padding: EdgeInsets.symmetric(vertical: 24),
-                              child: Center(child: CircularProgressIndicator()),
+                              child: Center(child: InvestorLoader()),
                             ),
                             error: (e, _) => _InlineError(
                                 error: e,
@@ -313,7 +314,7 @@ class _GridPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-      height: 200.h, child: const Center(child: CircularProgressIndicator()));
+      height: 200.h, child: const Center(child: InvestorLoader()));
 }
 
 class _InlineError extends StatelessWidget {
