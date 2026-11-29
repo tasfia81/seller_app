@@ -36,69 +36,77 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: GradientHeader(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          label: 'পেছনে যান',
-                          light: false,
-                          size: 44,
-                          onTap: () => context.pop(),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Text('সেলারদের কাছে আপনার স্টক',
-                              style: AppText.cardTitle.copyWith(color: Colors.white, fontSize: 18.sp)),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 18.h),
-                    Row(
-                      children: [
-                        _HeadStat('সেলার', '${bn(sellers.length)} জন'),
-                        _HeadStat('হাতে আছে', bn(inHand)),
-                        _HeadStat('${_ranges[_range]} বিক্রি', bn(sold)),
-                      ],
-                    ),
-                  ],
+        body: InvestorRefresh(
+          onRefresh: () async {
+            await Future.wait([
+            ref.refresh(sellersProvider.future),
+            ]);
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: GradientHeader(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            label: 'পেছনে যান',
+                            light: false,
+                            size: 44,
+                            onTap: () => context.pop(),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Text('সেলারদের কাছে আপনার স্টক',
+                                style: AppText.cardTitle.copyWith(color: Colors.white, fontSize: 18.sp)),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 18.h),
+                      Row(
+                        children: [
+                          _HeadStat('সেলার', '${bn(sellers.length)} জন'),
+                          _HeadStat('হাতে আছে', bn(inHand)),
+                          _HeadStat('${_ranges[_range]} বিক্রি', bn(sold)),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 4.h),
-              sliver: SliverToBoxAdapter(
-                child: FilterPills(labels: _ranges, index: _range, onChanged: (i) => setState(() => _range = i)),
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-              sliver: SliverList.separated(
-                itemCount: sellers.length,
-                separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                itemBuilder: (_, i) {
-                  final s = sellers[i];
-                  return _SellerCard(seller: s, sold: _sold(s), rangeLabel: _ranges[_range]);
-                },
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h + MediaQuery.paddingOf(context).bottom),
-              sliver: const SliverToBoxAdapter(
-                child: InfoBox(
-                  tone: InfoTone.plain,
-                  icon: Icons.lock_outline_rounded,
-                  text: 'সেলারের ফোন নম্বর, ঠিকানা ও NID গোপন রাখা হয়। আপনি শুধু নাম, এলাকা ও বিক্রির হিসাব দেখবেন।',
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 4.h),
+                sliver: SliverToBoxAdapter(
+                  child: FilterPills(labels: _ranges, index: _range, onChanged: (i) => setState(() => _range = i)),
                 ),
               ),
-            ),
-          ],
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
+                sliver: SliverList.separated(
+                  itemCount: sellers.length,
+                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                  itemBuilder: (_, i) {
+                    final s = sellers[i];
+                    return _SellerCard(seller: s, sold: _sold(s), rangeLabel: _ranges[_range]);
+                  },
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h + MediaQuery.paddingOf(context).bottom),
+                sliver: const SliverToBoxAdapter(
+                  child: InfoBox(
+                    tone: InfoTone.plain,
+                    icon: Icons.lock_outline_rounded,
+                    text: 'সেলারের ফোন নম্বর, ঠিকানা ও NID গোপন রাখা হয়। আপনি শুধু নাম, এলাকা ও বিক্রির হিসাব দেখবেন।',
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

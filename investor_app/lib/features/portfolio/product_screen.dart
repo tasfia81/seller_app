@@ -21,11 +21,16 @@ class ProductScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hState = ref.watch(holdingProvider(productId));
-    if (!hState.hasValue) return ApiStatus(hState, onRetry: () => ref.invalidate(holdingProvider(productId)));
+    if (!hState.hasValue) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('পণ্যের বিস্তারিত')),
+        body: ApiStatus(hState, onRetry: () => ref.invalidate(holdingProvider(productId))),
+      );
+    }
     final h = hState.valueOrNull;
     if (h == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(title: const Text('পণ্যের বিস্তারিত')),
         body: Center(child: Text('প্রোডাক্টটি পাওয়া যায়নি', style: AppText.body)),
       );
     }
@@ -34,133 +39,141 @@ class ProductScreen extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: ListView(
-          padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
-          children: [
-            _Header(h: h),
-            gap,
-            _Section(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text.rich(TextSpan(children: [
-                    TextSpan(text: 'স্টকের অবস্থা', style: AppText.cardTitle),
-                    TextSpan(text: '  · কেনা ${h.purchasedOn}', style: AppText.caption),
-                  ])),
-                  SizedBox(height: 12.h),
-                  Row(children: [
-                    Expanded(child: _StockTile('বিক্রি হয়েছে', h.sold, Icons.check_rounded)),
-                    SizedBox(width: 8.w),
-                    Expanded(child: _StockTile('বিক্রি বাকি', h.remaining, Icons.inventory_2_outlined)),
-                  ]),
-                ],
+        body: InvestorRefresh(
+          onRefresh: () async {
+            await Future.wait([
+            ref.refresh(holdingProvider(productId).future),
+            ]);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.only(bottom: 24.h + MediaQuery.paddingOf(context).bottom),
+            children: [
+              _Header(h: h),
+              gap,
+              _Section(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text.rich(TextSpan(children: [
+                      TextSpan(text: 'স্টকের অবস্থা', style: AppText.cardTitle),
+                      TextSpan(text: '  · কেনা ${h.purchasedOn}', style: AppText.caption),
+                    ])),
+                    SizedBox(height: 12.h),
+                    Row(children: [
+                      Expanded(child: _StockTile('বিক্রি হয়েছে', h.sold, Icons.check_rounded)),
+                      SizedBox(width: 8.w),
+                      Expanded(child: _StockTile('বিক্রি বাকি', h.remaining, Icons.inventory_2_outlined)),
+                    ]),
+                  ],
+                ),
               ),
-            ),
-            gap,
-            _Section(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text('এই পণ্যের সেলার', style: AppText.cardTitle)),
-                      TextButton(onPressed: () => context.push(AppRoutes.sellers), child: const Text('সব দেখুন')),
-                    ],
-                  ),
-                  for (final s in h.sellers)
-                    Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.h),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 21.r,
-                            backgroundColor: AppColors.softGreen,
-                            child: Text(s.initial, style: AppText.label.copyWith(color: AppColors.primaryDark)),
-                          ),
-                          SizedBox(width: 12.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+              gap,
+              _Section(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('এই পণ্যের সেলার', style: AppText.cardTitle)),
+                        TextButton(onPressed: () => context.push(AppRoutes.sellers), child: const Text('সব দেখুন')),
+                      ],
+                    ),
+                    for (final s in h.sellers)
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 21.r,
+                              backgroundColor: AppColors.softGreen,
+                              child: Text(s.initial, style: AppText.label.copyWith(color: AppColors.primaryDark)),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(s.name, style: AppText.bodyStrong),
+                                  Text(s.area, style: AppText.small),
+                                ],
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(s.name, style: AppText.bodyStrong),
-                                Text(s.area, style: AppText.small),
+                                Text.rich(TextSpan(children: [
+                                  TextSpan(text: bn(s.inHand), style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700)),
+                                  TextSpan(text: ' হাতে', style: AppText.small),
+                                ])),
+                                Text('${bn(s.sold)} বিক্রি', style: AppText.small),
                               ],
                             ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text.rich(TextSpan(children: [
-                                TextSpan(text: bn(s.inHand), style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700)),
-                                TextSpan(text: ' হাতে', style: AppText.small),
-                              ])),
-                              Text('${bn(s.sold)} বিক্রি', style: AppText.small),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            gap,
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20.r),
-                child: ColoredBox(
-                  color: Colors.white,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text('লাভের হিসাব', style: AppText.cardTitle),
-                            SizedBox(height: 6.h),
-                            KeyValueRow('বিক্রি (${bn(h.sold)} × ${tk(h.salePrice)})', tk(h.revenue)),
-                            KeyValueRow('কেনা দাম (${bn(h.sold)} × ${tk(h.unitCost)})', tk(-h.costOfSold)),
-                            KeyValueRow('সেলার কমিশন',
-                                tk(-h.sellerCommission)),
-                            KeyValueRow('অন্যান্য খরচ', tk(-h.otherCost)),
-                            const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Divider()),
-                            KeyValueRow('নিট লাভ', tk(h.netProfit), strong: true),
                           ],
                         ),
                       ),
-                      ColoredBox(
-                        color: AppColors.dark,
-                        child: Padding(
-                          padding: EdgeInsets.all(16.r),
-                          child: Row(
+                  ],
+                ),
+              ),
+              gap,
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20.r),
+                  child: ColoredBox(
+                    color: Colors.white,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  'আপনার ভাগ',
-                                  style: AppText.bodyStrong.copyWith(color: Colors.white, fontSize: 16.sp),
-                                ),
-                              ),
-                              Text(tk(h.investorShare), style: AppText.amount(20, color: Colors.white)),
+                              Text('লাভের হিসাব', style: AppText.cardTitle),
+                              SizedBox(height: 6.h),
+                              KeyValueRow('বিক্রি (${bn(h.sold)} × ${tk(h.salePrice)})', tk(h.revenue)),
+                              KeyValueRow('কেনা দাম (${bn(h.sold)} × ${tk(h.unitCost)})', tk(-h.costOfSold)),
+                              KeyValueRow('সেলার কমিশন',
+                                  tk(-h.sellerCommission)),
+                              KeyValueRow('অন্যান্য খরচ', tk(-h.otherCost)),
+                              const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Divider()),
+                              KeyValueRow('নিট লাভ', tk(h.netProfit), strong: true),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+                        ColoredBox(
+                          color: AppColors.dark,
+                          child: Padding(
+                            padding: EdgeInsets.all(16.r),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'আপনার ভাগ',
+                                    style: AppText.bodyStrong.copyWith(color: Colors.white, fontSize: 16.sp),
+                                  ),
+                                ),
+                                Text(tk(h.investorShare), style: AppText.amount(20, color: Colors.white)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (h.damaged > 0)
-              Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 0),
-                child: Text(
-                  'নষ্ট ${bn(h.damaged)} পিসের ক্ষতি (${tk(h.damageLoss)}) তদন্তের পর হিসাবে যোগ হবে।',
-                  style: AppText.small,
+              if (h.damaged > 0)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 0),
+                  child: Text(
+                    'নষ্ট ${bn(h.damaged)} পিসের ক্ষতি (${tk(h.damageLoss)}) তদন্তের পর হিসাবে যোগ হবে।',
+                    style: AppText.small,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
